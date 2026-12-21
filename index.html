@@ -150,17 +150,26 @@ select{width:100%;font-size:16px;padding:12px;border-radius:12px;border:2px soli
 <div style="max-width:360px;width:100%;text-align:center">
 <h2 style="color:#ffc21a;font-size:32px">Dogão do Gordinho</h2>
 <p>Acesso restrito à loja. Digite o código de acesso.</p>
-<input id="gCode" type="password" inputmode="numeric" autocomplete="off" style="font-size:28px;text-align:center;letter-spacing:.3em;color:#000;background:#fff">
+<input id="gCode" type="tel" inputmode="numeric" autocomplete="off" style="font-size:28px;text-align:center;letter-spacing:.3em;color:#000;background:#fff">
 <div id="gErr" style="color:#ff6b6b;font-weight:700;min-height:24px;margin-top:8px"></div>
 <button id="gOk" style="width:100%;min-height:56px;margin-top:8px;background:#1f9d55;border-color:#1f9d55;color:#fff">Entrar</button>
 </div></div>
 <script>
+function sha256h(m){const K=[],H=[];let n=2,c=0;const ip=x=>{for(let d=2;d*d<=x;d++)if(x%d==0)return 0;return 1},fr=x=>((x-Math.floor(x))*4294967296)|0;
+while(c<64){if(ip(n)){if(c<8)H[c]=fr(Math.pow(n,1/2));K[c]=fr(Math.pow(n,1/3));c++}n++}
+const b=[...new TextEncoder().encode(m)],l=b.length*8;b.push(128);while(b.length%64!=56)b.push(0);for(let i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);
+const r=(x,y)=>(x>>>y)|(x<<(32-y));
+for(let o=0;o<b.length;o+=64){const w=[];for(let i=0;i<16;i++)w[i]=(b[o+i*4]<<24)|(b[o+i*4+1]<<16)|(b[o+i*4+2]<<8)|b[o+i*4+3];
+for(let i=16;i<64;i++){const s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3),s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+let [a,bb,cc,d,e,f,g,h]=H;
+for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&cc)^(bb&cc)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=bb;bb=a;a=(t1+t2)|0}
+H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+cc)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0}
+return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
 {const H="dddd38d271ed8ab733d7fd42a9282efddf5d8e9571257287d878d24629d2c00b",g=document.getElementById('gate');
 let ok=false;try{ok=localStorage.getItem('dg_access')===H}catch(e){}
 if(!ok&&window.self===window.top){g.style.display='flex';
  const go=async()=>{const v=document.getElementById('gCode').value.trim();
-  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('dogao:'+v));
-  const x=[...new Uint8Array(b)].map(n=>n.toString(16).padStart(2,'0')).join('');
+  const x=sha256h('dogao:'+v.replace(/\D/g,''));
   if(x===H){try{localStorage.setItem('dg_access',H)}catch(e){}g.style.display='none'}else document.getElementById('gErr').textContent='Código errado.'};
  document.getElementById('gOk').addEventListener('click',go);
  document.getElementById('gCode').addEventListener('keydown',e=>{if(e.key==='Enter')go()});}}
