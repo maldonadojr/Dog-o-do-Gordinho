@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pedidos Dogão do Gordinho</title>
 <meta name="claude:search" content="App de pedidos para lanchonete, feito para o atendente usar no celular. Escolhe itens do cardápio por categoria, quantidade, observações com e sem ingredientes, balcão ou entrega e forma de pagamento. Gera número de pedido grande e fichas de cozinha, balcão e entrega no formato de impressora térmica 80 mm, com lista de pedidos e fechamento de caixa. Parecido com um PDV ou comanda eletrônica.">
@@ -111,6 +111,13 @@ select{width:100%;font-size:16px;padding:12px;border-radius:12px;border:2px soli
 .ord .h .lnk{margin-left:auto}
 .sync{font-size:13px;font-weight:700;margin:-6px 0 10px;color:var(--mut)}.sync.ok{color:var(--g)}
 .logo{height:48px;width:auto;border-radius:10px;flex:none}
+.rep{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:14px;table-layout:fixed}
+.rep th,.rep td{padding:7px 6px;word-break:break-word;border-bottom:1px solid var(--line);text-align:left}
+.rep td.n,.rep th.n{text-align:right;white-space:nowrap}
+.rep tr.cat td{background:var(--k);color:var(--y);font-family:Oswald,sans-serif;font-size:16px}
+.rep tr.rtot td{font-weight:800;font-size:16px;background:#fff3c4}
+.top{background:var(--y);color:var(--k);border-radius:12px;padding:12px;margin-bottom:10px;font-weight:700}
+.top b{font-family:Oswald,sans-serif;font-size:22px;display:block}
 .hide{display:none!important}
 /* ficha térmica 80mm */
 .tk{width:302px;background:#fff;color:#000;font:15px/1.3 "Courier New",monospace;padding:10px 8px;box-shadow:0 2px 10px #0003}
@@ -250,6 +257,9 @@ if(!ok&&window.self===window.top){g.style.display='flex';
   <label for="fOwner">WhatsApp do dono (com DDD)</label>
   <input id="fOwner" type="tel" inputmode="tel" placeholder="31 99999-9999">
   <div class="row" style="margin-top:8px"><a id="waLink" class="wa" href="#" target="_blank" rel="noopener">Enviar fechamento pelo WhatsApp</a><button id="btnCopy">Copiar resumo</button></div>
+  <h3 class="sec">Vendas por item</h3>
+  <div id="rep"></div>
+  <button id="btnPrintRep" class="yel" style="width:100%;margin-top:10px;min-height:52px">Imprimir relatório do dia</button>
   <h3 class="sec">Planilha do dia</h3>
   <div class="row" style="margin-top:0"><button id="csvLink" class="btnl">Baixar planilha</button><button id="btnCopyCsv">Copiar para Excel</button></div>
   <p class="hint">Faça isso todo fim de dia. Os pedidos ficam guardados só neste celular. "Copiar para Excel" cola direto no Excel ou no Google Planilhas.</p>
@@ -584,13 +594,48 @@ $('btnLock').addEventListener('click',()=>{unlocked=false;show('orders')});
 
 /* caixa */
 const valid=()=>db.orders.filter(o=>o.status!=='cancelado');
+function itemStats(){
+  const ok=valid(),it={},ac={};
+  const catOf=n=>{for(const c of MENU)if(c.items.some(i=>i.n===n))return c.n;return 'Outros'};
+  ok.forEach(o=>o.items.forEach(l=>{
+    const k=l.n+(l.sz?' '+l.sz:'');
+    const x=it[k]||(it[k]={n:k,cat:catOf(l.n),qty:0,total:0});x.qty+=l.qty;x.total+=l.price*l.qty;
+    l.add.forEach(a=>{const y=ac[a[0]]||(ac[a[0]]={n:a[0],qty:0,total:0});y.qty+=l.qty;y.total+=a[1]*l.qty});
+  }));
+  const items=Object.values(it).sort((a,b)=>b.qty-a.qty||b.total-a.total);
+  const cats=[...MENU.map(c=>c.n),'Outros'].map(c=>({c,rows:items.filter(i=>i.cat===c)})).filter(g=>g.rows.length);
+  const tot=ok.reduce((a,o)=>a+o.total,0);
+  return {ok,items,cats,acr:Object.values(ac).sort((a,b)=>b.qty-a.qty),tot,ticket:ok.length?tot/ok.length:0};
+}
+function renderRep(){
+  const R=itemStats();
+  if(!R.items.length){$('rep').innerHTML='<p class="hint">Nenhuma venda hoje ainda.</p>';return}
+  const top=R.items[0],topV=[...R.items].sort((a,b)=>b.total-a.total)[0];
+  $('rep').innerHTML=`<div class="top"><span>Mais vendido em quantidade</span><b>${esc(top.n)} · ${top.qty} un.</b><span>Maior faturamento: ${esc(topV.n)} · ${brl(topV.total)}</span><br><span>Ticket médio: ${brl(R.ticket)} por pedido</span></div>
+  <table class="rep"><colgroup><col><col style="width:42px"><col style="width:96px"></colgroup><thead><tr><th>Item</th><th class="n">Qtd</th><th class="n">Total</th></tr></thead><tbody>`+
+  R.cats.map(g=>`<tr class="cat"><td colspan="2">${esc(g.c)}</td><td class="n">${brl(g.rows.reduce((a,x)=>a+x.total,0))}</td></tr>`+g.rows.map(x=>`<tr><td>${esc(x.n)}</td><td class="n">${x.qty}</td><td class="n">${brl(x.total)}</td></tr>`).join('')).join('')+
+  (R.acr.length?`<tr class="cat"><td colspan="2">Acréscimos</td><td class="n">${brl(R.acr.reduce((a,x)=>a+x.total,0))}</td></tr>`+R.acr.map(x=>`<tr><td>+ ${esc(x.n)}</td><td class="n">${x.qty}</td><td class="n">${brl(x.total)}</td></tr>`).join(''):'')+
+  `<tr class="rtot"><td colspan="2">Total do dia · ${R.ok.length} pedidos<br><small>com taxas e descontos</small></td><td class="n">${brl(R.tot)}</td></tr></tbody></table>`;
+}
+function repTicket(){
+  const R=itemStats(),[y,m,d]=db.day.split('-'),ok=R.ok,sumBy=fn=>ok.filter(fn).reduce((a,o)=>a+o.total,0);
+  const row=(a,b)=>`<div class="tr"><span>${a}</span><span>${b}</span></div>`;
+  return `<div class="tk"><div class="hd"><b>DOGÃO DO GORDINHO</b><br>FECHAMENTO ${d}/${m}/${y}<br><small>impresso ${hhmm(Date.now())}</small></div>
+  <div class="kind">VENDAS POR ITEM</div>`+
+  R.cats.map(g=>`<div class="it"><b>${esc(g.c).toUpperCase()}</b>${g.rows.map(x=>row(x.qty+'x '+esc(x.n),brl(x.total))).join('')}</div>`).join('')+
+  (R.acr.length?`<div class="it"><b>ACRÉSCIMOS</b>${R.acr.map(x=>row(x.qty+'x '+esc(x.n),brl(x.total))).join('')}</div>`:'')+
+  `<div class="kind" style="margin-top:6px">PAGAMENTOS</div>`+PAYS.map(p=>row(p,brl(sumBy(o=>o.payKey===p)))).join('')+
+  `<div class="it">`+row('Balcão',brl(sumBy(o=>o.mode==='balcao')))+row('Entrega',brl(sumBy(o=>o.mode==='entrega')))+row('Taxas entrega',brl(ok.reduce((a,o)=>a+o.fee,0)))+row('Descontos',brl(ok.reduce((a,o)=>a+(o.desc||0),0)))+row('Pedidos',ok.length)+row('Ticket médio',brl(R.ticket))+`</div>`+
+  `<div class="tr tt"><span>TOTAL</span><span>${brl(R.tot)}</span></div></div>`;
+}
+$('btnPrintRep').addEventListener('click',()=>{$('print').innerHTML=repTicket();try{window.print()}catch(e){}});
 function renderCaixa(){
   const ok=valid(),sumBy=fn=>ok.filter(fn).reduce((a,o)=>a+o.total,0);
   $('sum').innerHTML=`<div class="all"><span>Total do dia · ${ok.length} pedidos</span><b>${brl(ok.reduce((a,o)=>a+o.total,0))}</b></div>`+
     PAYS.map(p=>`<div><span>${p}</span><b>${brl(sumBy(o=>o.payKey===p))}</b></div>`).join('')+
     ORIGS.map(g=>`<div><span>Origem: ${g}</span><b>${brl(sumBy(o=>(o.orig||'Balcão')===g))}</b></div>`).join('')+
     `<div><span>Balcão</span><b>${brl(sumBy(o=>o.mode==='balcao'))}</b></div><div><span>Entrega</span><b>${brl(sumBy(o=>o.mode==='entrega'))}</b></div><div><span>Taxas de entrega</span><b>${brl(ok.reduce((a,o)=>a+o.fee,0))}</b></div><div><span>Descontos dados</span><b>${brl(ok.reduce((a,o)=>a+(o.desc||0),0))}</b></div>`;
-  updWa();updCsv();
+  renderRep();updWa();updCsv();
   $('btnReset').textContent=resetArm?'Toque de novo para confirmar (apaga a lista de hoje)':'Começar novo dia (zerar numeração)';
 }
 function resumo(){
@@ -606,7 +651,9 @@ function resumo(){
    'Entrega: '+brl(sumBy(o=>o.mode==='entrega')),
    'Taxas de entrega: '+brl(ok.reduce((a,o)=>a+o.fee,0)),
    'Descontos: '+brl(ok.reduce((a,o)=>a+(o.desc||0),0)),'',
-   '*Mais vendidos*',...Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>v+'x '+k)].join('\n');
+   'Ticket médio: '+brl(itemStats().ticket),'',
+   '*Vendas por item*',...itemStats().cats.flatMap(g=>['_'+g.c+'_',...g.rows.map(x=>x.qty+'x '+x.n+' = '+brl(x.total))]),
+   ...(itemStats().acr.length?['_Acréscimos_',...itemStats().acr.map(x=>x.qty+'x '+x.n+' = '+brl(x.total))]:[])].join('\n');
 }
 function updWa(){let n=digits($('fOwner').value);if(n&&!n.startsWith('55'))n='55'+n;$('waLink').href='https://wa.me/'+n+'?text='+encodeURIComponent(resumo())}
 function table(sep){
