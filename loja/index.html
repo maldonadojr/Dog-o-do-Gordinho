@@ -188,8 +188,8 @@ select{width:100%;font-size:16px;padding:12px;border-radius:12px;border:2px soli
 </div></div>
 <div id="login"><form>
 <h2>Dogão do Gordinho</h2>
-<p>Acesso restrito à loja. Entre com seu e-mail e senha.</p>
-<label for="lMail">E-mail</label><input id="lMail" type="email" autocomplete="username" required>
+<p>Acesso restrito à loja. Entre com seu nome e senha.</p>
+<label for="lNome">Nome</label><input id="lNome" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
 <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required>
 <div class="err" id="lErr" role="alert"></div>
 <button class="go" id="lOk">Entrar</button>
@@ -928,13 +928,15 @@ if(window.DG_FB?.projectId)(async()=>{
   if(window.DG_FB.emulador){B.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});const [h,p]=window.DG_FB.emulador.split(':');B.connectFirestoreEmulator(fs,h,+p)}
   const D=(...c)=>B.doc(fs,...c),falhou=e=>toast(e?.code==='permission-denied'?'Só o administrador pode mudar isso.':'Não salvou no banco. Confira a internet.');
   const json=v=>JSON.stringify(v);
+  /* o Firebase só aceita e-mail, então o nome vira um e-mail interno, que não recebe mensagem */
+  const conta=()=>{const v=$('lNome').value.trim();return v.includes('@')?v:norm(v).replace(/ /g,'.')+'@dogaodogordinho.com.br'};
   let fins=[],diaFim=null;
 
   tela.firstElementChild.addEventListener('submit',async e=>{e.preventDefault();erro('');$('lOk').disabled=true;
-    try{await B.signInWithEmailAndPassword(auth,$('lMail').value.trim(),$('lSenha').value);$('lSenha').value=''}
-    catch(x){erro(x.code==='auth/network-request-failed'?'Sem internet.':x.code==='auth/too-many-requests'?'Muitas tentativas. Espere alguns minutos.':'E-mail ou senha errados.')}
+    try{await B.signInWithEmailAndPassword(auth,conta(),$('lSenha').value);$('lSenha').value=''}
+    catch(x){erro(x.code==='auth/network-request-failed'?'Sem internet.':x.code==='auth/too-many-requests'?'Muitas tentativas. Espere alguns minutos.':'Nome ou senha errados.')}
     $('lOk').disabled=false});
-  $('lEsq').addEventListener('click',async()=>{const m=$('lMail').value.trim();if(!m)return erro('Escreva seu e-mail primeiro.');
+  $('lEsq').addEventListener('click',async()=>{const m=$('lNome').value.trim();if(!m.includes('@'))return erro('Peça ao administrador para criar uma senha nova.');
     try{await B.sendPasswordResetEmail(auth,m);erro('Se o e-mail estiver cadastrado, chega um link para trocar a senha.')}catch(e){erro('Não deu para enviar agora.')}});
   $('btnSair').addEventListener('click',()=>B.signOut(auth));
 
@@ -944,7 +946,7 @@ if(window.DG_FB?.projectId)(async()=>{
     let p=store.get('dg_papel_'+u.uid,'');
     try{const d=await B.getDoc(D('equipe',u.uid));p=d.data()?.papel||'';store.set('dg_papel_'+u.uid,p)}catch(e){}
     if(auth.currentUser?.uid!==u.uid)return;
-    if(!p){tela.style.display='flex';erro('Este e-mail ainda não tem acesso ao app da loja.');B.signOut(auth);return}
+    if(!p){tela.style.display='flex';erro('Este nome ainda não tem acesso ao app da loja.');B.signOut(auth);return}
     papel=p;tela.style.display='none';erro('');ligar();
   });
 

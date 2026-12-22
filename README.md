@@ -1,7 +1,7 @@
 # Dogão do Gordinho - Pedidos
 
 - `index.html`: página do cliente. Ele escolhe entre "Estou na loja" e "Quero receber em casa", monta o pedido e envia. O pedido cai no app da loja; sem banco, sem internet ou com o app da loja fechado, vai pelo WhatsApp. Site: https://www.dogaodogordinho.com.br
-- `loja/index.html`: app da equipe, com e-mail e senha. Cardápio, observações, balcão/entrega, formas de pagamento, fichas para impressora térmica 80 mm e fechamento do caixa. Site: https://www.dogaodogordinho.com.br/loja
+- `loja/index.html`: app da equipe, com nome e senha. Cardápio, observações, balcão/entrega, formas de pagamento, fichas para impressora térmica 80 mm e fechamento do caixa. Site: https://www.dogaodogordinho.com.br/loja
 
 ## Banco (Firebase)
 
@@ -18,6 +18,8 @@
 | `pedidos/{id}` | pedidos do dia, guardados por 90 dias | equipe |
 | `loja/*` | clientes, bairros, senha do caixa e numeração | equipe |
 | `equipe/{uid}` | `papel`: `admin` ou `atendente`, criado pelo console | a própria pessoa |
+
+Cada pessoa entra pelo nome. No Firebase, o nome vira um e-mail interno: `maldonado` é `maldonado@dogaodogordinho.com.br`, sem acento e com ponto no lugar do espaço.
 
 Para imprimir sem abrir a janela de impressão, abra o app no Chrome do computador da impressora com `--kiosk-printing` e ligue "Imprimir os pedidos do site neste aparelho".
 
