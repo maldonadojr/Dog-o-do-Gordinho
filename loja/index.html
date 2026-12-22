@@ -349,6 +349,8 @@ if(!ok&&!window.DG_FB?.projectId&&window.self===window.top){g.style.display='fle
 <div class="sheet" id="sheet"><div id="sheetIn"></div></div>
 <div class="sheet" id="sheetApp" role="dialog" aria-modal="true" aria-labelledby="appT"><div>
   <h2 id="appT">Salvar o ícone Admin Dogão</h2>
+  <p class="hint hide" id="appDentro" style="font-size:17px;color:inherit">Esta página abriu <b>dentro de um ícone já instalado</b>, e por aqui não dá para baixar outro. Abra o <b>Chrome</b> pelo ícone dele e digite:<br><b>www.dogaodogordinho.com.br/loja/?icone</b></p>
+  <button class="go hide" id="appJa" style="width:100%;min-height:64px;font-size:20px;margin:12px 0">Instalar agora</button>
   <ol class="passos" id="appPassos"></ol>
   <div class="row"><button class="go" id="appOk">Entendi</button></div>
 </div></div>
@@ -1105,14 +1107,19 @@ if(window.self!==window.top)$('printNote').textContent='Nesta prévia a impress�
 {const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua);
 const noApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;let convite=null;
 const mostrar=v=>$('baixar').classList.toggle('hide',!v),fechar=()=>$('sheetApp').classList.remove('open');
+/* /loja/?icone abre direto a tela de baixar, mesmo antes de entrar e mesmo com o botão escondido */
+const direto=new URLSearchParams(location.search).has('icone');
+const folha=()=>{$('appDentro').classList.toggle('hide',!noApp);$('appJa').classList.toggle('hide',!convite);$('appPassos').classList.toggle('hide',noApp||!!convite);$('sheetApp').style.zIndex=direto?9999:'';$('sheetApp').classList.add('open')};
 mostrar(!noApp&&(ios||android)&&!store.get('dg_icone',false));
 $('appPassos').innerHTML=(ios?['Abra esta página no <b>Safari</b>','Toque em <b>Compartilhar</b>','Escolha <b>Adicionar à Tela de Início</b>','Toque em <b>Adicionar</b>']
  :['Abra esta página no <b>Chrome</b>','Toque nos três pontinhos, no canto da tela','Escolha <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>','Confirme em <b>Instalar</b> ou <b>Adicionar</b>']).map(x=>`<li>${x}</li>`).join('');
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;store.set('dg_icone',false);mostrar(!noApp)});
-addEventListener('appinstalled',()=>{convite=null;store.set('dg_icone',true);mostrar(false);toast('Ícone salvo')});
-$('baixar').addEventListener('click',async()=>{
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;store.set('dg_icone',false);mostrar(!noApp);if($('sheetApp').classList.contains('open'))folha()});
+addEventListener('appinstalled',()=>{convite=null;store.set('dg_icone',true);mostrar(false);fechar();toast('Ícone salvo')});
+const pedir=async()=>{
   if(convite){const c=convite;convite=null;try{await c.prompt();return}catch(e){}}
-  $('sheetApp').classList.add('open');$('appOk').focus()});
+  folha();$('appOk').focus()};
+$('baixar').addEventListener('click',pedir);$('appJa').addEventListener('click',pedir);
+if(direto)folha();
 $('appOk').addEventListener('click',fechar);
 $('sheetApp').addEventListener('click',e=>{if(e.target===$('sheetApp'))fechar()})}
 
