@@ -311,8 +311,8 @@ if(!ok&&!window.DG_FB?.projectId&&window.self===window.top){g.style.display='fle
 <main id="vOrders" class="hide">
   <h2 class="ask">Pedidos de hoje</h2>
   <p class="sync" id="sync">Salvando só neste aparelho...</p>
-  <div id="auto" class="hide"><label class="chk"><input type="checkbox" id="fAuto"> Imprimir os pedidos do site neste aparelho</label>
-  <p class="hint">Ligue só no aparelho da impressora. O pedido entra e imprime sozinho.</p></div>
+  <div id="auto" class="hide"><label class="chk"><input type="checkbox" id="fAuto"> Imprimir os pedidos sozinho neste aparelho</label>
+  <p class="hint">Ligue só no aparelho da impressora. Vale para os pedidos do site e para os que você encerrar aqui.</p></div>
   <div id="onl"></div>
   <div id="olist"></div>
   <button id="btnCaixa" class="yel" style="width:100%;margin-top:14px;min-height:56px">Área do administrador (senha)</button>
@@ -610,8 +610,11 @@ function finish(){
   $('dLbl').textContent=o.alterado?'Pedido ALTERADO':'Pedido';
   $('dNum').textContent='#'+o.num;$('dName').textContent=o.name;$('dMode').textContent=(o.orig&&o.orig!=='Balcão'?o.orig.toUpperCase()+' · ':'')+(o.mode==='entrega'?'ENTREGA':'BALCÃO');
   $('dTk').innerHTML=tickets(o);
+  const novo=!editing();
   S=blank();S.view='done';writeForm({});
   show('done');
+  /* aparelho da impressora: pedido novo do balcão também imprime sozinho */
+  if(novo&&autoImp)doPrint(o);
 }
 
 /* fichas */
