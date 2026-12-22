@@ -1,29 +1,29 @@
 {
-  "name": "Dogão do Gordinho - Loja",
-  "short_name": "Dogão loja",
+  "name": "Admin Dogão",
+  "short_name": "Admin Dogão",
   "description": "App da loja: pedidos, caixa e relatório",
   "lang": "pt-BR",
   "id": "/loja/",
   "start_url": "/loja/",
   "scope": "/loja/",
   "display": "standalone",
-  "background_color": "#16110d",
+  "background_color": "#ffc21a",
   "theme_color": "#16110d",
   "icons": [
     {
-      "src": "../icon-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "../icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "../icon-maskable-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
