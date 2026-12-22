@@ -19,7 +19,7 @@
 | `loja/*` | clientes, bairros, senha do caixa e numeração | equipe |
 | `equipe/{uid}` | `papel`: `admin` ou `atendente`, criado pelo console | a própria pessoa |
 
-Cada pessoa entra pelo nome. No Firebase, o nome vira um e-mail interno: `maldonado` é `maldonado@dogaodogordinho.com.br`, sem acento e com ponto no lugar do espaço.
+Cada pessoa entra pelo nome. No Firebase, o nome vira um e-mail interno: `maldonado` é `maldonado@dogaodogordinho.com.br`, sem acento e com ponto no lugar do espaço. Quem foi cadastrado com um Gmail entra com a parte antes do `@`.
 
 Para imprimir sem abrir a janela de impressão, abra o app no Chrome do computador da impressora com `--kiosk-printing` e ligue "Imprimir os pedidos do site neste aparelho".
 

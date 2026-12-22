@@ -928,16 +928,20 @@ if(window.DG_FB?.projectId)(async()=>{
   if(window.DG_FB.emulador){B.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});const [h,p]=window.DG_FB.emulador.split(':');B.connectFirestoreEmulator(fs,h,+p)}
   const D=(...c)=>B.doc(fs,...c),falhou=e=>toast(e?.code==='permission-denied'?'Só o administrador pode mudar isso.':'Não salvou no banco. Confira a internet.');
   const json=v=>JSON.stringify(v);
-  /* o Firebase só aceita e-mail, então o nome vira um e-mail interno, que não recebe mensagem */
-  const conta=()=>{const v=$('lNome').value.trim();return v.includes('@')?v:norm(v).replace(/ /g,'.')+'@dogaodogordinho.com.br'};
+  /* o Firebase só aceita e-mail. O nome pode ser de uma conta interna ou o começo de um Gmail cadastrado */
+  const contas=()=>{const v=$('lNome').value.trim();if(v.includes('@'))return[v];
+    const n=norm(v).replace(/ /g,'.');return[n+'@dogaodogordinho.com.br',n+'@gmail.com']};
+  const entrar=async([c,...resto],senha)=>{try{await B.signInWithEmailAndPassword(auth,c,senha)}
+    catch(e){if(resto.length&&['auth/invalid-credential','auth/user-not-found','auth/wrong-password'].includes(e.code))return entrar(resto,senha);throw e}};
   let fins=[],diaFim=null;
 
   tela.firstElementChild.addEventListener('submit',async e=>{e.preventDefault();erro('');$('lOk').disabled=true;
-    try{await B.signInWithEmailAndPassword(auth,conta(),$('lSenha').value);$('lSenha').value=''}
+    try{await entrar(contas(),$('lSenha').value);$('lSenha').value=''}
     catch(x){erro(x.code==='auth/network-request-failed'?'Sem internet.':x.code==='auth/too-many-requests'?'Muitas tentativas. Espere alguns minutos.':'Nome ou senha errados.')}
     $('lOk').disabled=false});
-  $('lEsq').addEventListener('click',async()=>{const m=$('lNome').value.trim();if(!m.includes('@'))return erro('Peça ao administrador para criar uma senha nova.');
-    try{await B.sendPasswordResetEmail(auth,m);erro('Se o e-mail estiver cadastrado, chega um link para trocar a senha.')}catch(e){erro('Não deu para enviar agora.')}});
+  $('lEsq').addEventListener('click',async()=>{if(!$('lNome').value.trim())return erro('Escreva seu nome primeiro.');
+    try{await B.sendPasswordResetEmail(auth,contas().at(-1))}catch(e){if(e.code!=='auth/user-not-found')return erro('Não deu para enviar agora.')}
+    erro('Se houver um e-mail nesse cadastro, chega um link para trocar a senha. Se não chegar, peça ao administrador.')});
   $('btnSair').addEventListener('click',()=>B.signOut(auth));
 
   B.onAuthStateChanged(auth,async u=>{
