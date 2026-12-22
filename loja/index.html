@@ -143,6 +143,9 @@ select{width:100%;font-size:16px;padding:12px;border-radius:12px;border:2px soli
 .top{background:var(--y);color:var(--k);border-radius:12px;padding:12px;margin-bottom:10px;font-weight:700}
 .top b{font-family:Oswald,sans-serif;font-size:22px;display:block}
 .hide{display:none!important}
+#baixar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:12px}
+#baixar img{width:48px;height:48px;border-radius:11px;flex:none}#baixar span{font-weight:400;font-size:14px}#baixar b{display:block;font-size:17px}
+.passos{padding-left:26px;font-size:17px;line-height:1.5}.passos li{margin:10px 0}
 #abre{position:fixed;inset:0;z-index:60;background:#16110d;display:grid;place-content:center;justify-items:center;gap:28px;transition:opacity .3s}
 #abre.fim{opacity:0;pointer-events:none}
 #abre img{width:min(62vw,280px);height:min(62vw,280px);animation:pulo 1.1s ease-in-out infinite}
@@ -232,6 +235,7 @@ if(!ok&&!window.DG_FB?.projectId&&window.self===window.top){g.style.display='fle
 <button id="novos" role="status"></button>
 
 <main id="vMenu">
+  <button id="baixar" class="hide"><img src="icon-192.png" alt=""><span><b>Baixar o ícone Admin Dogão</b>Salve na tela do aparelho</span></button>
   <h2 class="ask" id="askT">O que deseja?</h2>
   <div class="cats" id="cats"></div>
   <div class="items" id="items"></div>
@@ -342,6 +346,11 @@ if(!ok&&!window.DG_FB?.projectId&&window.self===window.top){g.style.display='fle
 <div class="bar" id="bar"></div>
 
 <div class="sheet" id="sheet"><div id="sheetIn"></div></div>
+<div class="sheet" id="sheetApp" role="dialog" aria-modal="true" aria-labelledby="appT"><div>
+  <h2 id="appT">Salvar o ícone Admin Dogão</h2>
+  <ol class="passos" id="appPassos"></ol>
+  <div class="row"><button class="go" id="appOk">Entendi</button></div>
+</div></div>
 <div class="sheet" id="pinBox"><div>
   <h2>Área do administrador</h2>
   <p class="hint" id="pinHint"></p>
@@ -1090,6 +1099,21 @@ if(window.DG_FB?.projectId)(async()=>{
 })();
 
 if(window.self!==window.top)$('printNote').textContent='Nesta prévia a impressão fica bloqueada. As fichas acima mostram exatamente o que vai sair na impressora térmica de 80 mm.';
+
+/* baixar o ícone: some para quem já abre o app pelo ícone */
+{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua);
+const noApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;let convite=null;
+const mostrar=v=>$('baixar').classList.toggle('hide',!v),fechar=()=>$('sheetApp').classList.remove('open');
+mostrar(!noApp&&(ios||android)&&!store.get('dg_icone',false));
+$('appPassos').innerHTML=(ios?['Abra esta página no <b>Safari</b>','Toque em <b>Compartilhar</b>','Escolha <b>Adicionar à Tela de Início</b>','Toque em <b>Adicionar</b>']
+ :['Abra esta página no <b>Chrome</b>','Toque nos três pontinhos, no canto da tela','Escolha <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>','Confirme em <b>Instalar</b> ou <b>Adicionar</b>']).map(x=>`<li>${x}</li>`).join('');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;store.set('dg_icone',false);mostrar(!noApp)});
+addEventListener('appinstalled',()=>{convite=null;store.set('dg_icone',true);mostrar(false);toast('Ícone salvo')});
+$('baixar').addEventListener('click',async()=>{
+  if(convite){const c=convite;convite=null;try{await c.prompt();return}catch(e){}}
+  $('sheetApp').classList.add('open');$('appOk').focus()});
+$('appOk').addEventListener('click',fechar);
+$('sheetApp').addEventListener('click',e=>{if(e.target===$('sheetApp'))fechar()})}
 
 function start(d){
   if(d&&d.cart){S={...blank(),...d};writeForm(d.f);if(!['menu','cart','orders'].includes(S.view))S.view='menu'}
