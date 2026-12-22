@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Peça no Dogão do Gordinho</title>
 <link rel="manifest" href="manifest.webmanifest">
+<script src="firebase-config.js"></script>
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Dogão">
@@ -59,6 +60,7 @@ main.p h2{font-size:30px;margin:4px 0 14px}
 .cats .on,.one .on{background:var(--y);border-color:var(--y);color:var(--k)}
 .item{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px 14px;min-height:64px;margin-bottom:8px}
 .item b{display:block;font-size:17px}
+.item:disabled{opacity:.5;cursor:default}
 .item small{font-size:14px;color:var(--mut);font-weight:400}
 .item i{flex:none;font:500 19px Oswald,Impact,sans-serif;color:var(--price);white-space:nowrap;text-align:right}
 .item em{display:inline-block;font-style:normal;background:var(--g);color:#fff;border-radius:99px;padding:1px 9px;font-size:13px;margin-left:6px}
@@ -87,6 +89,8 @@ main.p h2{font-size:30px;margin:4px 0 14px}
 .hint{font-size:14px;color:var(--mut);margin:6px 0 0}
 .err{color:var(--price);font-weight:600;margin:12px 0 0}
 #okZap{display:grid;place-items:center;min-height:52px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:600;text-decoration:none}
+#okZap.cheio{background:var(--g);border-color:var(--g);color:#fff;min-height:60px;font-size:18px}
+.num{display:block;font:700 72px/1.1 Oswald,Impact,sans-serif;color:var(--price)}
 .okbox{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:4px 16px 16px;margin-bottom:14px}
 .okbox p{margin:12px 0 0;overflow-wrap:anywhere}
 </style>
@@ -119,6 +123,7 @@ main.p h2{font-size:30px;margin:4px 0 14px}
 
 <main id="vCardapio" class="p hide">
   <h2>O que você vai querer?</h2>
+  <p class="err" id="avisoCard" role="alert"></p>
   <div class="cats" id="cats"></div>
   <div id="items"></div>
 </main>
@@ -154,7 +159,7 @@ main.p h2{font-size:30px;margin:4px 0 14px}
 
 <main id="vPronto" class="p hide">
   <h2 id="okT"></h2>
-  <p id="okP"></p>
+  <p id="okP" role="status"></p>
   <div class="okbox" id="okBox"></div>
   <a id="okZap" target="_blank" rel="noopener">Abrir o WhatsApp de novo</a>
 </main>
@@ -170,8 +175,8 @@ main.p h2{font-size:30px;margin:4px 0 14px}
 <script>
 {
 /* cardápio copiado do app da loja */
-const ACR0=[['Leite em pó',7],['Leite condensado',6.5],['Creme de avelã',9],['Banana',6],['Paçoca',7]];
-const CATS0=[
+let ACR0=[['Leite em pó',7],['Leite condensado',6.5],['Creme de avelã',9],['Banana',6],['Paçoca',7]];
+let CATS0=[
  {id:'dog',n:'Dogões',items:[
   {n:'Dogão do Gordinho',p:15,ing:['salsicha','queijo','ovo de codorna','milho','batata palha','uva-passa','molhos'],d:'1 salsicha, queijo, ovo de codorna, milho, batata palha, uva-passa e molhos'},
   {n:'Dogão do Gordo',p:17,ing:['salsicha','queijo','ovo de codorna','milho','batata palha','uva-passa','molhos'],d:'2 salsichas, queijo, 2 ovos de codorna, milho, batata palha, uva-passa e molhos'},
@@ -252,7 +257,7 @@ function render(){
     $('cats').innerHTML=CATS0.map(c=>`<button data-c="${c.id}" aria-pressed="${c.id===S.cat}" class="${c.id===S.cat?'on':''}">${esc(c.n)}</button>`).join('');
     $('items').innerHTML=CATS0.find(c=>c.id===S.cat).items.map((it,i)=>{
       const q=S.cart.filter(l=>l.n===it.n).reduce((a,l)=>a+l.qty,0);
-      return `<button class="item" data-i="${i}"><span><b>${esc(it.n)}${q?`<em>${q} no pedido</em>`:''}</b><small>${esc(it.d||'')}</small></span><i>${it.sz?'<small>a partir de</small><br>'+brl(it.sz[0][1]):brl(it.p)}</i></button>`}).join('');
+      return `<button class="item" data-i="${i}" ${it.off?'disabled':''}><span><b>${esc(it.n)}${q?`<em>${q} no pedido</em>`:''}</b><small>${esc(it.d||'')}</small></span><i>${it.off?'Esgotado':it.sz?'<small>a partir de</small><br>'+brl(it.sz[0][1]):brl(it.p)}</i></button>`}).join('');
     $('bar').innerHTML=n?`<button class="go" data-a="conferir">Conferir pedido (${n}) ${brl(soma())}</button>`:'<p>Toque em um item para começar</p>';
   }
   if(view==='enviar'){
@@ -261,16 +266,82 @@ function render(){
     $('boxTroco').classList.toggle('hide',S.pay!=='Dinheiro');
     $('totL').textContent=loja?'Total':'Total dos itens';$('tot').textContent=brl(soma());
     $('totH').textContent=loja?'Você paga no caixa.':'A taxa de entrega depende do bairro. A loja confirma o valor com você.';
-    $('bar').innerHTML='<a class="go" data-a="enviar" href="#enviar" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>';
+    $('bar').innerHTML=FB?`<button class="go" data-a="mandar" ${mandando?'disabled':''}>${mandando?'Enviando...':'Enviar pedido'}</button>`:'<a class="go" data-a="enviar" href="#enviar" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>';
   }
   if(view==='pronto'){
     const o=S.ult;
-    $('okT').textContent=`Falta só enviar, ${o.nome}!`;
-    $('okP').textContent='Seu pedido está escrito no WhatsApp. Toque em enviar lá para ele chegar à loja.';
+    const casa=o.modo==='casa',[t,p]={
+      enviado:[`Pedido enviado, ${o.nome}!`,'Estamos esperando a confirmação da loja. Deixe esta tela aberta.'],
+      demora:[`Pedido enviado, ${o.nome}!`,'A loja está demorando para confirmar. '+(casa?'Chame no WhatsApp para garantir.':'Fale com o atendente para garantir.')],
+      aceito:[`Pedido confirmado, ${o.nome}!`,`Seu número é <b class="num">#${esc(o.num)}</b>`+(casa?'A loja confirma a taxa de entrega com você.':'Pague no caixa. Vamos chamar pelo seu nome.')],
+      recusado:['A loja não conseguiu aceitar',casa?'Chame no WhatsApp para resolver.':'Fale com o atendente no caixa.']
+    }[o.st]||[`Falta só enviar, ${o.nome}!`,o.falhou?'O pedido ainda não chegou à loja. Toque no botão abaixo e envie pelo WhatsApp.':'Seu pedido está escrito no WhatsApp. Toque em enviar lá para ele chegar à loja.'];
+    $('okT').textContent=t;$('okP').innerHTML=p;
+    $('okZap').textContent=!o.st?(o.falhou?'Enviar pelo WhatsApp':'Abrir o WhatsApp de novo'):'Chamar no WhatsApp';
+    $('okZap').classList.toggle('cheio',!!o.falhou);
+    $('okZap').classList.toggle('hide',o.st==='enviado'||(o.st==='aceito'&&!casa));
     $('okBox').innerHTML=texto(o).split('\n\n').map(p=>`<p>${esc(p).replace(/\*(.+?)\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}</p>`).join('');
     $('okZap').href=link(o);
     $('bar').innerHTML='<button class="go" data-a="novo">Fazer outro pedido</button>';
   }
+}
+
+/* banco: o pedido vai direto para o app da loja. Sem banco, sem internet ou com o app da
+   loja fechado, o pedido segue pelo WhatsApp. */
+const FB=window.DG_FB?.projectId?window.DG_FB:null;
+const RAIZ=FB&&`projects/${FB.projectId}/databases/(default)/documents`;
+const chamar=async(fim,corpo)=>{
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+  try{return await fetch(`${FB.emulador?'http://'+FB.emulador:'https://firestore.googleapis.com'}/v1/${RAIZ}${fim}?key=${FB.apiKey}`,{signal:c.signal,cache:'no-store',...(corpo&&{method:'POST',body:JSON.stringify(corpo)})})}
+  finally{clearTimeout(t)}
+};
+/* lê o cardápio de agora e se o app da loja está aberto */
+async function lerLoja(){
+  const r=await chamar(':batchGet',{documents:[RAIZ+'/site/cardapio',RAIZ+'/site/aberto']});
+  if(!r.ok)throw new Error(r.status);
+  let aberta=false;
+  for(const x of await r.json()){
+    if(x.found?.name.endsWith('/cardapio')){const m=JSON.parse(x.found.fields.json.stringValue);if(m.menu?.length){CATS0=m.menu;ACR0=m.acr||[]}}
+    if(x.found?.name.endsWith('/aberto'))aberta=Date.parse(x.readTime)-Date.parse(x.found.fields.t.timestampValue)<6*6e4;
+  }
+  if(!CATS0.some(c=>c.id===S.cat))S.cat=CATS0[0].id;
+  return aberta;
+}
+/* acerta o pedido com o cardápio de agora e diz o que mudou */
+function acertar(){
+  const fora=[];let mudou=false;
+  S.cart=S.cart.filter(l=>{
+    const it=CATS0.flatMap(c=>c.items).find(i=>i.n===l.n),p=it&&(it.sz?it.sz.find(s=>s[0]===l.sz)?.[1]:it.p);
+    if(!it||it.off||p==null){fora.push(l.n);return false}
+    const add=l.add.map(a=>ACR0.find(x=>x[0]===a[0])).filter(Boolean);
+    if(p!==l.price||JSON.stringify(add)!==JSON.stringify(l.add))mudou=true;
+    l.price=p;l.add=add;return true});
+  return fora.length?`Acabou: ${fora.join(', ')}. Tiramos do seu pedido, confira antes de enviar.`:mudou?'O preço de um item mudou. Confira o total antes de enviar.':'';
+}
+const novoId=()=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';return[...crypto.getRandomValues(new Uint8Array(20))].map(n=>a[n%62]).join('')};
+async function gravar(o){
+  const t=v=>({stringValue:String(v||'')}),corpo={writes:[{
+    update:{name:`${RAIZ}/online/${o.id}`,fields:{modo:t(o.modo),nome:t(o.nome),fone:t(o.fone),end:t(o.end),ref:t(o.ref),pay:t(o.pay),troco:{doubleValue:o.troco||0},
+      itens:t(JSON.stringify(o.itens.map(l=>({n:l.n,sz:l.sz,qty:l.qty,sem:l.sem,add:l.add.map(a=>a[0]),extra:l.extra,obs:l.obs}))))}},
+    updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]};
+  for(let i=0;i<2;i++){
+    /* 409: a primeira tentativa já tinha chegado */
+    try{const r=await chamar(':commit',corpo);if(r.ok||r.status===409)return true;if(r.status<500)return false}catch(e){}
+  }
+  return false;
+}
+/* espera a loja responder */
+let espera=0;
+function acompanhar(o){
+  clearTimeout(espera);
+  const ini=Date.now(),ver=async()=>{
+    if(S.ult!==o)return;
+    if(!document.hidden)try{const r=await chamar('/acomp/'+o.id);
+      if(r.ok){const f=(await r.json()).fields;o.st=f.st.stringValue;o.num=f.num?.integerValue;if(view==='pronto')render();return}}catch(e){}
+    if(o.st==='enviado'&&Date.now()-ini>3*6e4){o.st='demora';if(view==='pronto')render()}
+    if(Date.now()-ini<20*6e4)espera=setTimeout(ver,Date.now()-ini<6e4?4000:12000);
+  };
+  espera=setTimeout(ver,2500);
 }
 
 /* escolha do item */
@@ -340,13 +411,28 @@ function faltaCasa(){
   if(S.pay==='Dinheiro'&&val('fTroco')&&num(val('fTroco'))<soma())return['fTroco','O troco precisa ser para um valor maior que o total.'];
 }
 const aviso=(id,f)=>{$(id).textContent=f?f[1]:'';if(f)(f[0]==='pay'?$('pay').firstChild:$(f[0])).focus();return !!f};
-function enviar(e){
-  const loja=S.modo==='loja';
-  if(aviso('err',loja?faltaLoja():faltaCasa())){e.preventDefault();return}
+const montar=()=>{const loja=S.modo==='loja';
   const o=loja?{modo:'loja',nome:val('fNomeLoja')}:
     {modo:'casa',nome:val('fNome'),fone:val('fFone'),end:val('fEnd'),ref:val('fRef'),pay:S.pay,troco:S.pay==='Dinheiro'?num(val('fTroco')):0};
-  o.itens=S.cart;o.total=soma();
-  S.ult=o;
+  o.itens=S.cart;o.total=soma();return o};
+let mandando=false;
+async function mandar(){
+  if(mandando||aviso('err',S.modo==='loja'?faltaLoja():faltaCasa()))return;
+  mandando=true;render();
+  let msg='',ok=false,o=null;
+  try{
+    const aberta=await lerLoja();msg=acertar();
+    if(!msg){o=montar();o.id=novoId();ok=aberta&&await gravar(o)}
+  }catch(e){}
+  mandando=false;
+  if(msg){if(S.cart.length){render();$('err').textContent=msg}else{go('cardapio');$('avisoCard').textContent=msg}return}
+  o=o||montar();
+  if(ok){o.st='enviado';acompanhar(o)}else o.falhou=true;
+  S.ult=o;S.cart=[];go('pronto');
+}
+function enviar(e){
+  if(aviso('err',S.modo==='loja'?faltaLoja():faltaCasa())){e.preventDefault();return}
+  const o=S.ult=montar();
   /* o próprio link abre o WhatsApp; depois a página mostra o resumo */
   e.target.closest('a').href=link(o);
   setTimeout(()=>{S.cart=[];go('pronto')},300);
@@ -356,7 +442,7 @@ $('goLoja').addEventListener('click',()=>{S.modo='loja';go('nome')});
 $('goCasa').addEventListener('click',()=>{S.modo='casa';go('cardapio')});
 $('back').addEventListener('click',()=>go(view==='enviar'?'cardapio':view==='cardapio'&&S.modo==='loja'?'nome':'inicio'));
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.cat=b.dataset.c;render()}});
-$('items').addEventListener('click',e=>{const b=e.target.closest('button');if(b)abrir(+b.dataset.i)});
+$('items').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('avisoCard').textContent='';abrir(+b.dataset.i)}});
 $('more').addEventListener('click',()=>go('cardapio'));
 $('pay').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.pay=b.dataset.p;render()}});
 $('lines').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -367,6 +453,7 @@ $('bar').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.data
   if(a==='nome'&&!aviso('errNome',faltaLoja()))go('cardapio');
   if(a==='conferir')go('enviar');
   if(a==='enviar')enviar(e);
+  if(a==='mandar')mandar();
   if(a==='novo'){S=novo();for(const f of FIELDS)$(f).value='';go('inicio')}});
 for(const f of FIELDS)$(f).addEventListener('input',()=>{$('err').textContent=$('errNome').textContent=''});
 addEventListener('hashchange',route);
@@ -400,6 +487,7 @@ const iniciar=d=>{if(d?.S){S={...novo(),...d.S};for(const f of FIELDS)$(f).value
 const hot=window.claude?.hot;
 hot?.snapshot?.(guardar);
 if(hot?.ready)hot.ready(iniciar);else iniciar(hot?.data);
+if(FB)lerLoja().then(()=>{if(view==='cardapio'&&!cur)render()}).catch(()=>{});
 }
 </script>
 </body>

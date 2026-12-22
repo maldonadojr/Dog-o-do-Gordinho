@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // equipe/{uid} = { papel: 'admin' ou 'atendente' }. Só é criado pelo console do Firebase.
+    function papel() {
+      return get(/databases/$(database)/documents/equipe/$(request.auth.uid)).data.papel;
+    }
+    function daLoja() { return request.auth != null && papel() in ['admin', 'atendente']; }
+    function admin() { return request.auth != null && papel() == 'admin'; }
+
+    match /equipe/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Público, sem dado de cliente: cardápio e sinal de que o app da loja está aberto.
+    match /site/cardapio {
+      allow get: if true;
+      allow write: if admin();
+    }
+    match /site/aberto {
+      allow get: if true;
+      allow write: if daLoja();
+    }
+
+    // Pedido que chega do site. O cliente só cria; ler, só a loja.
+    match /online/{id} {
+      function texto(campo, max) {
+        return request.resource.data[campo] is string && request.resource.data[campo].size() <= max;
+      }
+      allow create: if id.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['modo', 'nome', 'fone', 'end', 'ref', 'pay', 'troco', 'itens', 't'])
+        && request.resource.data.keys().hasAll(['modo', 'nome', 'fone', 'end', 'ref', 'pay', 'troco', 'itens', 't'])
+        && request.resource.data.modo in ['loja', 'casa']
+        && texto('nome', 60) && request.resource.data.nome.size() > 0
+        && texto('fone', 20) && texto('end', 120) && texto('ref', 120)
+        && request.resource.data.pay in ['', 'Pix', 'Dinheiro', 'Crédito', 'Débito']
+        && request.resource.data.troco is number
+        && texto('itens', 12000)
+        && request.resource.data.t == request.time;
+      allow read, delete: if daLoja();
+    }
+
+    // Resposta da loja ao cliente: só situação e número. Precisa saber o código do pedido.
+    match /acomp/{id} {
+      allow get: if true;
+      allow list, write: if daLoja();
+    }
+
+    match /pedidos/{id} {
+      allow read, create, update: if daLoja();
+      allow delete: if admin();
+    }
+    match /loja/clientes {
+      allow read, write: if daLoja();
+    }
+    // Último número de pedido do dia.
+    match /loja/dia {
+      allow read, write: if daLoja();
+    }
+    match /loja/config {
+      allow read: if daLoja();
+      allow write: if admin();
+    }
+  }
+}
