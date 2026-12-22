@@ -1,6 +1,24 @@
 # Dogão do Gordinho - Pedidos
 
-- `index.html`: página do cliente. Ele escolhe entre "Estou na loja" e "Quero receber em casa", monta o pedido e envia pelo WhatsApp da loja. Site: https://www.dogaodogordinho.com.br
-- `loja/index.html`: app do atendente, com código de acesso. Cardápio, observações, balcão/entrega, formas de pagamento, fichas para impressora térmica 80 mm e fechamento do caixa. Site: https://www.dogaodogordinho.com.br/loja
+- `index.html`: página do cliente. Ele escolhe entre "Estou na loja" e "Quero receber em casa", monta o pedido e envia. O pedido cai no app da loja; sem banco, sem internet ou com o app da loja fechado, vai pelo WhatsApp. Site: https://www.dogaodogordinho.com.br
+- `loja/index.html`: app da equipe, com e-mail e senha. Cardápio, observações, balcão/entrega, formas de pagamento, fichas para impressora térmica 80 mm e fechamento do caixa. Site: https://www.dogaodogordinho.com.br/loja
 
-O cardápio da página do cliente fica em `CATS0` e `ACR0`, no próprio `index.html`. Mudanças de preço e "Esgotado" feitas no app da loja não passam para ela sozinhas.
+## Banco (Firebase)
+
+- `firebase-config.js`: liga os dois sites ao projeto. Os valores são públicos.
+- `firestore.rules`: quem pode ler e gravar. Mudou aqui, publique também em Firebase > Firestore > Regras.
+- `loja/firebase.js`: SDK do Firebase 13.5.1 empacotado com esbuild (app, auth e firestore).
+
+| Caminho | O que guarda | Quem lê |
+| --- | --- | --- |
+| `site/cardapio` | cardápio e esgotados, publicado pelo app do administrador | todos |
+| `site/aberto` | sinal de que o app da loja está aberto | todos |
+| `online/{id}` | pedido do site ainda não aceito | equipe |
+| `acomp/{id}` | número do pedido, para o cliente | quem tem o código |
+| `pedidos/{id}` | pedidos do dia, guardados por 90 dias | equipe |
+| `loja/*` | clientes, bairros, senha do caixa e numeração | equipe |
+| `equipe/{uid}` | `papel`: `admin` ou `atendente`, criado pelo console | a própria pessoa |
+
+Para imprimir sem abrir a janela de impressão, abra o app no Chrome do computador da impressora com `--kiosk-printing` e ligue "Imprimir os pedidos do site neste aparelho".
+
+`CATS0` e `ACR0` no `index.html` são o cardápio de reserva, usado quando o banco não responde.
