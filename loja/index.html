@@ -357,7 +357,7 @@ if(!ok&&!window.DG_FB?.projectId&&window.self===window.top){g.style.display='fle
 <div class="sheet" id="pinBox"><div>
   <h2>Área do administrador</h2>
   <p class="hint" id="pinHint"></p>
-  <input id="fPin" type="password" inputmode="numeric" autocomplete="off" style="font-size:28px;text-align:center;letter-spacing:.3em;margin-top:10px">
+  <input id="fPin" type="password" autocomplete="off" style="font-size:28px;text-align:center;letter-spacing:.3em;margin-top:10px">
   <div class="err" id="pinErr"></div>
   <div class="row"><button id="pinCancel">Voltar</button><button class="go" id="pinOk">Entrar</button></div>
 </div></div>
@@ -801,7 +801,7 @@ function renderAdmin(){
     (list.length?list.map(([k,c])=>`<div class="ord"><div class="h"><b>${esc(c.name)}</b><button data-cdel="${k}" class="lnk">Apagar</button></div><div class="hint">${esc(c.phone)}${c.addr?' · '+esc(c.addr):''}${c.bairro?' · '+esc(c.bairro):''}${c.ref?' · Ref.: '+esc(c.ref):''}</div></div>`).join(''):'<p class="hint">Nenhum cliente ainda.</p>');
   }
   if(admTab==='senha'){
-    h=`<h2 class="ask">Senha do administrador</h2><label for="np1">Nova senha (4 a 8 números)</label><input id="np1" type="password" inputmode="numeric" autocomplete="off"><label for="np2">Repita a nova senha</label><input id="np2" type="password" inputmode="numeric" autocomplete="off"><label for="npH">Lembrete da senha (aparece na tela de senha)</label><input id="npH" autocomplete="off" value="${esc(cfg.hint||'')}" placeholder="Ex.: aniversário da mãe"><p class="hint">Não escreva a própria senha no lembrete.</p><div class="err" id="npErr"></div><button id="npOk" class="go" style="width:100%;margin-top:12px">Salvar senha</button>`;
+    h=`<h2 class="ask">Senha do administrador</h2><label for="np1">Nova senha (4 a 30 letras, números ou símbolos)</label><input id="np1" type="password" autocomplete="off"><label for="np2">Repita a nova senha</label><input id="np2" type="password" autocomplete="off"><label for="npH">Lembrete da senha (aparece na tela de senha)</label><input id="npH" autocomplete="off" value="${esc(cfg.hint||'')}" placeholder="Ex.: aniversário da mãe"><p class="hint">Não escreva a própria senha no lembrete.</p><div class="err" id="npErr"></div><button id="npOk" class="go" style="width:100%;margin-top:12px">Salvar senha</button>`;
   }
   $('adm').innerHTML=h;
 }
@@ -829,7 +829,7 @@ $('adm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.bdel!=null)arm('b'+b.dataset.bdel,()=>{cfg.bairros.splice(+b.dataset.bdel,1);saveCfg()});
   if(b.id==='nbAdd'){const n=$('nbN').value.trim();if(!n)return;cfg.bairros.push([n,num($('nbP').value)]);cfg.bairros.sort((a,b)=>a[0].localeCompare(b[0]));saveCfg();renderAdmin();toast(n+' adicionado')}
   if(b.dataset.cdel)arm('c'+b.dataset.cdel,()=>{delete clients[b.dataset.cdel];saveCli(b.dataset.cdel)});
-  if(b.id==='npOk'){const a=$('np1').value,c=$('np2').value;if(!/^\d{4,8}$/.test(a)){$('npErr').textContent='Use de 4 a 8 números.';return}if(a!==c){$('npErr').textContent='As senhas não são iguais.';return}const hn=$('npH').value.trim();if(hn&&hn.includes(a)){$('npErr').textContent='O lembrete não pode conter a senha.';return}cfg.pin=a;cfg.hint=hn;saveCfg();toast('Senha trocada');admTab='menu';show('caixa')}
+  if(b.id==='npOk'){const a=$('np1').value,c=$('np2').value;if(!/^\S{4,30}$/.test(a)){$('npErr').textContent='Use de 4 a 30 letras, números ou símbolos, sem espaço.';return}if(a!==c){$('npErr').textContent='As senhas não são iguais.';return}const hn=$('npH').value.trim();if(hn&&hn.includes(a)){$('npErr').textContent='O lembrete não pode conter a senha.';return}cfg.pin=a;cfg.hint=hn;saveCfg();toast('Senha trocada');admTab='menu';show('caixa')}
 });
 
 
