@@ -24,3 +24,7 @@ Cada pessoa entra pelo nome. No Firebase, o nome vira um e-mail interno: `maldon
 Para imprimir sem abrir a janela de impressão, abra o app no Chrome do computador da impressora com `--kiosk-printing` e ligue "Imprimir os pedidos do site neste aparelho".
 
 `CATS0` e `ACR0` no `index.html` são o cardápio de reserva, usado quando o banco não responde.
+
+## Botão "Atualizar o app"
+
+`versao.js` confere a cada 5 minutos, e quando a tela volta a ser aberta, se a página publicada mudou. Se mudou, mostra o botão "Atualizar o app" no alto, no app da loja e na página do cliente. Não é preciso trocar número de versão. O pedido em andamento é guardado. Só conta mudança no HTML da página: se mudar apenas outro arquivo (como `loja/firebase.js`), mude também algo no HTML.

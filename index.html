@@ -7,6 +7,7 @@
 <title>Peça no Dogão do Gordinho</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="firebase-config.js"></script>
+<script src="versao.js"></script>
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Dogão">
@@ -486,7 +487,9 @@ const guardar=()=>({S,f:Object.fromEntries(FIELDS.map(f=>[f,$(f).value]))});
 const iniciar=d=>{if(d?.S){S={...novo(),...d.S};for(const f of FIELDS)$(f).value=d.f?.[f]||''}route()};
 const hot=window.claude?.hot;
 hot?.snapshot?.(guardar);
-if(hot?.ready)hot.ready(iniciar);else iniciar(hot?.data);
+window.DG_GUARDAR=()=>mandando||!S.modo?null:guardar();
+if(hot?.ready)hot.ready(iniciar);else iniciar(window.DG_RASCUNHO||hot?.data);
+if(S.ult?.st==='enviado')acompanhar(S.ult);
 if(FB)lerLoja().then(()=>{if(view==='cardapio'&&!cur)render()}).catch(()=>{});
 }
 </script>
