@@ -27,4 +27,4 @@ Para imprimir sem abrir a janela de impressão, abra o app no Chrome do computad
 
 ## Botão "Atualizar o app"
 
-`versao.js` confere a cada 5 minutos, e quando a tela volta a ser aberta, se a página publicada mudou. Se mudou, mostra o botão "Atualizar o app" no alto, no app da loja e na página do cliente. Não é preciso trocar número de versão. O pedido em andamento é guardado. Só conta mudança no HTML da página: se mudar apenas outro arquivo (como `loja/firebase.js`), mude também algo no HTML.
+`versao.js` confere a cada 5 minutos, e quando a tela volta a ser aberta, se a página publicada mudou. Se mudou, mostra o botão "Atualizar o app" no meio da tela (quem toca em "Depois" fica com uma faixa no alto), no app da loja e na página do cliente. Não é preciso trocar número de versão. O pedido em andamento é guardado. Só conta mudança no HTML da página: se mudar apenas outro arquivo (como `loja/firebase.js`), mude também algo no HTML.
