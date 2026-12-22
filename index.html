@@ -40,6 +40,14 @@ label,.lb{font-weight:600;font-size:15px;display:block;margin:16px 0 6px}
 #goCasa{background:var(--r);color:#fff}
 .shop{text-align:center;font-size:14px;color:#d9cdbd;margin:4px 0 0}
 
+#baixar{display:flex;align-items:center;gap:14px;text-align:left;min-height:68px;padding:8px 14px;background:transparent;color:#fff;border:2px solid #6b5d50;border-radius:16px}
+#baixar img{width:48px;height:48px;border-radius:11px;flex:none}
+#baixar b{display:block;font-size:17px}#baixar span{font-size:14px;font-weight:400;color:#d9cdbd}
+.passos{margin:14px 0 0;padding:0;list-style:none;counter-reset:n}
+.passos li{counter-increment:n;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:17px}
+.passos li::before{content:counter(n);width:36px;height:36px;border-radius:50%;background:var(--y);color:var(--k);display:grid;place-items:center;font:700 19px Oswald,Impact,sans-serif}
+.passos svg{width:22px;height:22px;vertical-align:-5px}
+
 /* pedido */
 header{background:var(--k);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5;border-bottom:4px solid var(--y)}
 header button{background:transparent;color:#fff;border-color:#6b5d50}
@@ -96,6 +104,7 @@ main.p h2{font-size:30px;margin:4px 0 14px}
     <svg viewBox="0 0 84 84" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="20" width="26" height="22" rx="3" fill="#ffc21a" stroke="#ffc21a"/><path d="M8 50h28l10 10h8c0-10 4-15 10-17L56 18h-9"/><path d="M8 50c-3 4-3 8-2 12h4"/><path d="M32 62h22"/><circle cx="21" cy="64" r="9"/><circle cx="67" cy="64" r="9"/></svg>
     <div><b>Quero receber em casa</b><span>Entregamos em Santa Luzia</span></div>
   </button>
+  <button id="baixar" class="hide"><img src="icon-192.png" alt=""><div><b>Baixar o app</b><span>Salve o ícone na tela do celular</span></div></button>
   <p class="shop">Rua Geraldo Teixeira da Costa, 946, Bom Jesus<br>WhatsApp (31) 99683-5878</p>
 </main>
 
@@ -151,6 +160,11 @@ main.p h2{font-size:30px;margin:4px 0 14px}
 </main>
 
 <div class="bar hide" id="bar"></div>
+<div class="sheet" id="sheetApp" role="dialog" aria-modal="true" aria-labelledby="appT"><div>
+  <h2 id="appT">Salvar o ícone no celular</h2>
+  <ol class="passos" id="appPassos"></ol>
+  <div class="row"><button class="go" id="appOk">Entendi</button></div>
+</div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div id="sheetIn"></div></div>
 
 <script>
@@ -356,6 +370,30 @@ $('bar').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.data
   if(a==='novo'){S=novo();for(const f of FIELDS)$(f).value='';go('inicio')}});
 for(const f of FIELDS)$(f).addEventListener('input',()=>{$('err').textContent=$('errNome').textContent=''});
 addEventListener('hashchange',route);
+
+/* baixar o app: só aparece no celular de quem ainda não abriu pelo ícone */
+{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua);
+const dentro=/Instagram|FBAN|FBAV|; wv\)/.test(ua); // navegador de dentro do Instagram ou Facebook
+const noApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const K='dg_app',btn=$('baixar'),folhaApp=$('sheetApp');let convite=null;
+const mostrar=v=>btn.classList.toggle('hide',!v);
+const guardar=v=>{try{v?localStorage.setItem(K,'1'):localStorage.removeItem(K)}catch(e){}};
+let tem=false;try{tem=localStorage.getItem(K)==='1'}catch(e){}
+mostrar(!noApp&&!tem&&(ios||android));
+const comp='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+const passos=dentro?['Toque nos três pontinhos, no canto da tela',`Escolha <b>Abrir no ${ios?'Safari':'Chrome'}</b> ou <b>Abrir no navegador</b>`,'Toque de novo em <b>Baixar o app</b>']
+ :ios?[`Toque em <b>Compartilhar</b> ${comp}. Se não aparecer, toque antes nos três pontinhos`,'Escolha <b>Adicionar à Tela de Início</b>','Toque em <b>Adicionar</b>']
+ :['Toque nos três pontinhos, no canto da tela','Escolha <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>','Confirme em <b>Instalar</b> ou <b>Adicionar</b>'];
+$('appPassos').innerHTML=passos.map(p=>`<li><span>${p}</span></li>`).join('');
+const fecharApp=()=>{folhaApp.classList.remove('open');btn.focus()};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;guardar(false);mostrar(!noApp)});
+addEventListener('appinstalled',()=>{convite=null;guardar(true);mostrar(false)});
+btn.addEventListener('click',async()=>{
+  if(convite){const c=convite;convite=null;try{await c.prompt();return}catch(e){}}
+  folhaApp.classList.add('open');$('appOk').focus()});
+$('appOk').addEventListener('click',fecharApp);
+folhaApp.addEventListener('click',e=>{if(e.target===folhaApp)fecharApp()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&folhaApp.classList.contains('open'))fecharApp()})}
 
 const guardar=()=>({S,f:Object.fromEntries(FIELDS.map(f=>[f,$(f).value]))});
 const iniciar=d=>{if(d?.S){S={...novo(),...d.S};for(const f of FIELDS)$(f).value=d.f?.[f]||''}route()};
