@@ -21,7 +21,7 @@
 
 Cada pessoa entra pelo nome. No Firebase, o nome vira um e-mail interno: `maldonado` é `maldonado@dogaodogordinho.com.br`, sem acento e com ponto no lugar do espaço. Quem foi cadastrado com um Gmail entra com a parte antes do `@`.
 
-Para imprimir sem abrir a janela de impressão, abra o app no Chrome do computador da impressora com `--kiosk-printing` e ligue "Imprimir os pedidos sozinho neste aparelho". Vale para os pedidos do site e para os novos encerrados nesse aparelho.
+Para imprimir sem abrir a janela de impressão, abra o app no Chrome do computador da impressora com `--kiosk-printing` e ligue "Imprimir os pedidos sozinho neste aparelho". Vale para os pedidos do site, do balcão e dos outros aparelhos (campo `imprimir` do pedido).
 
 `CATS0` e `ACR0` no `index.html` são o cardápio de reserva, usado quando o banco não responde.
 

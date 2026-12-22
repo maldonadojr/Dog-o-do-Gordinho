@@ -145,6 +145,7 @@ select{width:100%;font-size:16px;padding:12px;border-radius:12px;border:2px soli
 .hide{display:none!important}
 #baixar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:12px}
 #baixar img{width:48px;height:48px;border-radius:11px;flex:none}#baixar span{font-weight:400;font-size:14px}#baixar b{display:block;font-size:17px}
+#mais{margin-top:14px}#mais summary{list-style:none;cursor:pointer;min-height:52px;padding:8px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:700}#mais summary::-webkit-details-marker{display:none}#mais summary span{display:block;font-weight:400;font-size:14px;color:var(--mut)}
 .passos{padding-left:26px;font-size:17px;line-height:1.5}.passos li{margin:10px 0}
 #abre{position:fixed;inset:0;z-index:60;background:#16110d;display:grid;place-content:center;justify-items:center;gap:28px;transition:opacity .3s}
 #abre.fim{opacity:0;pointer-events:none}
@@ -247,25 +248,30 @@ if(!ok&&!window.DG_FB?.projectId&&window.self===window.top){g.style.display='fle
   <div id="lines"></div>
   <button id="btnMore" class="yel" style="width:100%;min-height:52px">+ Novo item, complemento ou bebida</button>
 
-  <label>Origem do pedido</label>
-  <div class="pay" id="segOrig"></div>
-  <div id="boxIfood" class="hide">
-    <label for="fIfood">Código do pedido no iFood</label>
-    <input id="fIfood" placeholder="Ex.: 1234">
-  </div>
-
-  <label for="fPhone">Telefone do cliente</label>
-  <input id="fPhone" type="tel" inputmode="tel" placeholder="(31) 9....-.... (puxa o cadastro)">
-  <p class="hint" id="cliHint"></p>
-
   <label for="fName">Nome do cliente (para chamar)</label>
   <input id="fName" autocomplete="off" placeholder="Ex.: João">
 
+  <label>Forma de pagamento</label>
+  <div class="pay" id="pay"></div>
+  <div id="boxTroco" class="hide">
+    <label for="fTroco">Troco para quanto? (R$)</label>
+    <input id="fTroco" inputmode="decimal" placeholder="Ex.: 50,00 (deixe vazio se não precisa)">
+  </div>
+  <div id="boxOutro" class="hide">
+    <label for="fOutro">Qual forma?</label>
+    <input id="fOutro" placeholder="Ex.: Vale-refeição, fiado">
+  </div>
+
+  <details id="mais"><summary>Mais opções<span>Entrega, telefone, iFood, desconto</span></summary>
   <label>Tipo de venda</label>
   <div class="seg" id="segMode">
     <button data-m="balcao">Balcão</button>
     <button data-m="entrega">Entrega</button>
   </div>
+
+  <label for="fPhone">Telefone do cliente</label>
+  <input id="fPhone" type="tel" inputmode="tel" placeholder="(31) 9....-.... (puxa o cadastro)">
+  <p class="hint" id="cliHint"></p>
 
   <div id="boxEnt" class="hide">
     <label for="fAddr">Endereço (rua e número)</label>
@@ -279,19 +285,16 @@ if(!ok&&!window.DG_FB?.projectId&&window.self===window.top){g.style.display='fle
     <input id="fFee" inputmode="decimal" placeholder="0,00">
   </div>
 
-  <label>Forma de pagamento</label>
-  <div class="pay" id="pay"></div>
-  <div id="boxTroco" class="hide">
-    <label for="fTroco">Troco para quanto? (R$)</label>
-    <input id="fTroco" inputmode="decimal" placeholder="Ex.: 50,00 (deixe vazio se não precisa)">
-  </div>
-  <div id="boxOutro" class="hide">
-    <label for="fOutro">Qual forma?</label>
-    <input id="fOutro" placeholder="Ex.: Vale-refeição, fiado">
+  <label>Origem do pedido</label>
+  <div class="pay" id="segOrig"></div>
+  <div id="boxIfood" class="hide">
+    <label for="fIfood">Código do pedido no iFood</label>
+    <input id="fIfood" placeholder="Ex.: 1234">
   </div>
 
   <label for="fDesc">Desconto (R$)</label>
   <input id="fDesc" inputmode="decimal" placeholder="0,00">
+  </details>
 
   <div class="tot"><span>Total</span><span id="cartTot">R$ 0,00</span></div>
   <div class="err" id="err"></div>
@@ -304,6 +307,7 @@ if(!ok&&!window.DG_FB?.projectId&&window.self===window.top){g.style.display='fle
     <div class="nm" id="dName"></div>
     <div class="tag" id="dMode"></div>
   </div>
+  <p class="hint" id="impAv" style="text-align:center;font-weight:700"></p>
   <div class="tickets" id="dTk"></div>
   <p class="note" id="printNote">Se a impressão não abrir aqui, as fichas acima mostram exatamente o que vai sair na impressora térmica de 80 mm.</p>
 </main>
@@ -312,7 +316,7 @@ if(!ok&&!window.DG_FB?.projectId&&window.self===window.top){g.style.display='fle
   <h2 class="ask">Pedidos de hoje</h2>
   <p class="sync" id="sync">Salvando só neste aparelho...</p>
   <div id="auto" class="hide"><label class="chk"><input type="checkbox" id="fAuto"> Imprimir os pedidos sozinho neste aparelho</label>
-  <p class="hint">Ligue só no aparelho da impressora. Vale para os pedidos do site e para os que você encerrar aqui.</p></div>
+  <p class="hint">Ligue só no aparelho da impressora. Imprime os pedidos do site, do balcão e dos outros aparelhos.</p></div>
   <div id="onl"></div>
   <div id="olist"></div>
   <button id="btnCaixa" class="yel" style="width:100%;margin-top:14px;min-height:56px">Área do administrador (senha)</button>
@@ -447,7 +451,7 @@ function show(v){
 function render(){
   const eo=editing();
   $('hdNum').textContent='#'+(eo?eo.num:S.view==='done'&&lastId?db.orders.find(o=>o.id===lastId)?.num:nextNum());
-  $('hdSub').textContent=eo&&(S.view==='menu'||S.view==='cart')?'Editando pedido':{menu:'Novo pedido',cart:'Fechar pedido',done:'Pedido enviado',orders:'Pedidos de hoje',caixa:'Administrador',admin:'Ajustes'}[S.view];
+  $('hdSub').textContent=eo&&(S.view==='menu'||S.view==='cart')?'Editando pedido':{menu:papel==='atendente'?'Balcão':'Novo pedido',cart:'Fechar pedido',done:'Pedido enviado',orders:'Pedidos de hoje',caixa:'Administrador',admin:'Ajustes'}[S.view];
   $('btnOrders').textContent=S.view==='menu'||S.view==='cart'||S.view==='done'?'Pedidos':'Voltar';
   const n=S.cart.reduce((a,l)=>a+l.qty,0);
   if(S.view==='menu'){
@@ -465,6 +469,7 @@ function render(){
     $('cartNum').textContent='#'+(eo?eo.num:nextNum());
     $('lines').innerHTML=S.cart.length?S.cart.map((l,i)=>`<div class="line"><div class="t"><b>${l.qty}x ${esc(l.n)}${l.sz?' '+esc(l.sz):''}</b><div>${obsHtml(l)}</div></div><div style="text-align:right"><div class="pr">${brl(itemTotal(l))}</div><button data-dec="${i}" aria-label="Diminuir">−</button> <button data-inc="${i}" aria-label="Aumentar">+</button></div></div>`).join(''):'<p class="hint">Nenhum item ainda.</p>';
     $('segOrig').innerHTML=(S.orig==='Site'?['Site']:ORIGS).map(p=>`<button data-o="${p}" class="${S.orig===p?'on':''}">${p}</button>`).join('');
+    if(S.mode==='entrega'||S.orig!=='Balcão')$('mais').open=true;
     $('boxIfood').classList.toggle('hide',S.orig!=='iFood');
     for(const b of $('segMode').children)b.classList.toggle('on',b.dataset.m===S.mode);
     $('boxEnt').classList.toggle('hide',S.mode!=='entrega');
@@ -517,6 +522,7 @@ let cur=null;
 function openItem(ci,i){
   const c=MENU.find(c=>c.id===ci),it=c.items[i];if(it.off)return;
   cur={it,qty:1,sz:it.sz?0:null,sem:new Set(),add:new Set(),extra:new Set(),obs:'',drink:!!c.drink};
+  if(cur.drink&&!it.sz){commit();cur=null;render();return}
   drawSheet();$('sheet').classList.add('open');
 }
 function drawSheet(){
@@ -576,14 +582,14 @@ $('btnOrders').addEventListener('click',()=>{const v=S.view;if(v==='menu'||v==='
 
 const FIELDS=['fIfood','fPhone','fName','fAddr','fBairro','fBairroOutro','fRef','fFee','fTroco','fOutro','fDesc'];
 function readForm(){const f={};for(const k of FIELDS)f[k]=$(k).value;return f}
-function writeForm(f){fillBairros();for(const k of FIELDS)$(k).value=f?.[k]||'';$('cliHint').textContent=''}
+function writeForm(f){fillBairros();for(const k of FIELDS)$(k).value=f?.[k]||'';$('cliHint').textContent='';$('mais').open=!!(f?.fPhone||f?.fDesc||f?.fAddr)}
 
 $('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='bGo')show('cart');
   if(b.id==='bBack')show('menu');
   if(b.id==='bEnd')finish();
   if(b.id==='bNew'){S=blank();writeForm({});lastId=null;show('menu')}
-  if(b.id==='bPrint')doPrint(db.orders.find(o=>o.id===lastId));
+  if(b.id==='bPrint')pedirImp(db.orders.find(o=>o.id===lastId));
   if(b.id==='bCaixa')show('caixa');
 });
 
@@ -614,7 +620,8 @@ function finish(){
   S=blank();S.view='done';writeForm({});
   show('done');
   /* aparelho da impressora: pedido novo do balcão também imprime sozinho */
-  if(novo&&autoImp)doPrint(o);
+  if(novo)autoImp?doPrint(o):F?.imprimir(o);
+  avisoImp();
 }
 
 /* fichas */
@@ -642,6 +649,12 @@ function tickets(o,onlyKitchen){
   return k+b+e;
 }
 function doPrint(o,onlyKitchen){if(!o)return;imprimir(tickets(o,onlyKitchen))}
+/* botão de imprimir: o atendente sem impressora no aparelho manda para a impressora da loja */
+function pedirImp(o){if(!o)return;
+  if(F&&papel==='atendente'&&!autoImp){F.imprimir(o);avisoImp();toast('Mandei para a impressora da loja')}else doPrint(o)}
+/* naImp: pedidos deste aparelho que esperam o aparelho da impressora (true) ou já saíram (false) */
+const naImp=new Map();
+function avisoImp(){const v=naImp.get(lastId);$('impAv').textContent=v==null?'':v?'Esperando o aparelho da impressora. Ele precisa estar com o app aberto.':'A ficha foi para a impressora da loja.'}
 /* uma impressão por vez: pedidos que chegam juntos esperam a anterior terminar */
 let fila=[],imprimindo=false;
 function imprimir(h){fila.push(h);if(!imprimindo)proxima()}
@@ -671,7 +684,7 @@ $('olist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.s){const o=f(b.dataset.id);o.status=b.dataset.s;saveDb(o);render()}
   if(b.dataset.rec){recId=recId===b.dataset.rec?null:b.dataset.rec;render()}
   if(b.dataset.pg){const o=f(b.dataset.id);o.pay=o.payKey=b.dataset.pg;recId=null;saveDb(o);render();toast('Pagamento anotado')}
-  if(b.dataset.pr)doPrint(f(b.dataset.pr));
+  if(b.dataset.pr)pedirImp(f(b.dataset.pr));
   if(b.dataset.ed)startEdit(f(b.dataset.ed));
   if(b.dataset.cx){
     if(!unlocked){pinThen=()=>{show('orders');toast('Caixa liberado. Toque em Cancelar de novo.')};askPin(null);return}
@@ -991,7 +1004,8 @@ if(window.DG_FB?.projectId)(async()=>{
     $('fAuto').checked=autoImp;
     if(!adm){unlocked=false;if(['caixa','admin'].includes(S.view))show('menu')}
     F={
-      pedido:o=>B.setDoc(D('pedidos',o.id),{day:db.day,json:json(o)}).catch(falhou),
+      pedido:o=>B.setDoc(D('pedidos',o.id),{day:db.day,json:json(o)},{merge:true}).catch(falhou),
+      imprimir:o=>{naImp.set(o.id,true);B.setDoc(D('pedidos',o.id),{day:db.day,json:json(o),imprimir:Date.now()},{merge:true}).catch(falhou)},
       cardapio:()=>B.setDoc(D('site/cardapio'),{json:json({menu:MENU,acr:ACR})}).catch(falhou),
       config:()=>B.setDoc(D('loja/config'),{json:json({cfg,owner:$('fOwner').value})}).catch(falhou),
       cliente:k=>B.setDoc(D('loja/clientes'),{c:{[k]:clients[k]?json(clients[k]):B.deleteField()}},{merge:true}).catch(falhou),
@@ -1035,6 +1049,9 @@ if(window.DG_FB?.projectId)(async()=>{
     diaFim?.();const dia=db.day;let first=true;
     diaFim=B.onSnapshot(B.query(B.collection(fs,'pedidos'),B.where('day','==',dia)),{includeMetadataChanges:true},q=>{
       if(db.day!==dia)return;
+      if(!q.metadata.fromCache)q.docs.forEach(x=>{if(x.metadata.hasPendingWrites)return;const v=x.data().imprimir;
+        if(naImp.has(x.id)&&v===0){naImp.set(x.id,false);avisoImp()}
+        if(v&&autoImp)daFila(x.id,v)});
       const veio=q.docs.map(x=>JSON.parse(x.data().json)),ids=new Set(veio.map(o=>o.id));
       if(q.metadata.fromCache){veio.forEach(o=>{if(!db.orders.some(y=>y.id===o.id))db.orders.push(o)})}
       else{
@@ -1072,6 +1089,16 @@ if(window.DG_FB?.projectId)(async()=>{
     }catch(e){if(e.code!=='ja-foi')toast('Não deu para aceitar. Confira a internet.')}
     indo.delete(id);
   }
+  /* pedido lançado em aparelho sem impressora. A transação garante uma impressão só; pedido de mais de 15 minutos não sai */
+  async function daFila(id,v){
+    const k=id+v;if(indo.has(k))return;indo.add(k);
+    if(Math.abs(Date.now()-v)>9e5)return;
+    try{let o=null;
+      await B.runTransaction(fs,async t=>{o=null;const d=await t.get(D('pedidos',id));if(d.data()?.imprimir!==v)return;
+        o=JSON.parse(d.data().json);t.update(D('pedidos',id),{imprimir:0})});
+      if(o&&o.status!=='cancelado')doPrint(o);
+    }catch(e){indo.delete(k)}
+  }
   /* pedido estranho ou em sequência não imprime sozinho: fica na tela para alguém olhar */
   const ultimos=[];
   async function automatico(){
@@ -1083,7 +1110,7 @@ if(window.DG_FB?.projectId)(async()=>{
       ultimos.push({t:ag,fone});await aceitar(d.id);
     }
   }
-  $('fAuto').addEventListener('change',e=>{autoImp=e.target.checked;store.set('dg_auto',autoImp);if(autoImp)automatico()});
+  $('fAuto').addEventListener('change',e=>{autoImp=e.target.checked;store.set('dg_auto',autoImp);if(autoImp){automatico();ouvirDia()}});
   $('onl').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.ac){b.disabled=true;aceitar(b.dataset.ac)}
     if(b.dataset.rc){
