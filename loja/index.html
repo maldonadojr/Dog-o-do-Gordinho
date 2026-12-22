@@ -3,6 +3,24 @@
 <head>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
+<script>
+/* Sempre com cadeado. O navegador guarda http e https separados, então os dados
+   salvos no endereço antigo vão junto na primeira vez e nunca apagam os novos. */
+{
+const CHAVES=['dg_access','dg_db','dg_menu','dg_acr','dg_cfg','dg_clients','dg_owner'],M='#migrar=';
+if(location.protocol==='http:'&&location.hostname==='www.dogaodogordinho.com.br'){
+  const d={};try{for(const k of CHAVES){const v=localStorage.getItem(k);if(v!=null)d[k]=v}}catch(e){}
+  location.replace('https://www.dogaodogordinho.com.br/loja/'+(Object.keys(d).length?M+encodeURIComponent(JSON.stringify(d)):''));
+}else if(location.hash.startsWith(M)){
+  /* só aceita dados vindos do próprio site */
+  if(document.referrer.startsWith('http://www.dogaodogordinho.com.br/'))try{
+    const d=JSON.parse(decodeURIComponent(location.hash.slice(M.length)));
+    for(const k of CHAVES)if(typeof d[k]==='string'&&localStorage.getItem(k)==null)localStorage.setItem(k,d[k]);
+  }catch(e){}
+  history.replaceState(null,'',location.pathname);
+}
+}
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pedidos Dogão do Gordinho</title>
 <link rel="manifest" href="manifest.webmanifest">
